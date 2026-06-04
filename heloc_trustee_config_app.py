@@ -702,7 +702,9 @@ def build_heloc_config(file_bytes: bytes) -> dict:
                 "startingBalance":    _num(pool_start),
                 "endingBalance":      _num(pool_end),
                 "principalCollected": _num(dv.get("total_principal_payments") or 0),
-                "interestAccrued":    _num(dv.get("gross_interest_received") or 0),
+                # interestAccrued is net of Extraordinary Trust Expenses (priority 1
+                # of the waterfall), which are deducted from interest income.
+                "interestAccrued":    _num(_f(dv.get("gross_interest_received")) - _f(wf.get("extraordinary_trust_expenses"))),
                 "interestCollected":  _num(dv.get("gross_interest_received") or 0),
                 "delinquent":         _num(deliq_dollars),
                 "loss":               0,
