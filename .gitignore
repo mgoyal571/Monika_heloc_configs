@@ -1,0 +1,23 @@
+# Sensitive trustee data
+*.xlsx
+*.xlsm
+*.xls
+~$*
+
+# Secrets
+.streamlit/secrets.toml
+*.env
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
