@@ -1014,6 +1014,16 @@ reserve_req = config["reserveFundRequiredAmount"] or 0
 reserve_end = config["endingReserveFundAmount"] or 0
 reserve_status_cls = "green" if reserve_end >= reserve_req else "amber"
 
+# Second-row metrics
+accrual_days = next(
+    (c.get("value", 0) for c in config.get("calculations", []) if c.get("name") == "accrualdays"),
+    0,
+)
+period_loss = (config.get("collateral") or [{}])[0].get("loss", 0) or 0
+cum_def_amt = config.get("cumulativeNetDefaultAmount") or 0
+cum_def_pct = config.get("cumulativeDefaultRatio") or 0
+loss_status_cls = "amber" if period_loss > 0 else "green"
+
 st.markdown(
     f"""
     <div class="metric-grid">
@@ -1034,8 +1044,28 @@ st.markdown(
       </div>
       <div class="metric">
         <div class="label">Cumulative Net Default</div>
-        <div class="value">${config['cumulativeNetDefaultAmount']:,.2f}</div>
-        <div class="hint">{config['cumulativeDefaultRatio']*100:.4f}% of cutoff</div>
+        <div class="value">${cum_def_amt:,.2f}</div>
+        <div class="hint">Cumulative loss-to-pool</div>
+      </div>
+      <div class="metric">
+        <div class="label">Cumulative Default Ratio</div>
+        <div class="value">{cum_def_pct*100:.4f}%</div>
+        <div class="hint">Default $ ÷ cutoff balance</div>
+      </div>
+      <div class="metric {loss_status_cls}">
+        <div class="label">Net Loss (this period)</div>
+        <div class="value">${period_loss:,.2f}</div>
+        <div class="hint">Report → "Net Losses during current Collection Period"</div>
+      </div>
+      <div class="metric">
+        <div class="label">Accrual Days</div>
+        <div class="value">{accrual_days}</div>
+        <div class="hint">Net_WAC → "Accrual Period" days</div>
+      </div>
+      <div class="metric cyan">
+        <div class="label">Distribution Date</div>
+        <div class="value">{config['distributionDate'] or '—'}</div>
+        <div class="hint">Next business day after the schedule</div>
       </div>
     </div>
     """,
