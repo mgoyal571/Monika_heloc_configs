@@ -220,11 +220,14 @@ def extract_report_tab(ws) -> dict:
     # Legacy fallback (percent × cutoff)
     reserve_required_pct = _cell(ws, "C29") or _cell(ws, "R46")
 
-    # ----- Cumulative losses -----
+    # ----- Cumulative + current-period losses -----
     cum_net_loss_dollar = _label_value(ws, "Cumulative Net Loss ($)",
                                         in_col=5, value_col=12)
     cum_net_loss_pct    = _label_value(ws, "Cumulative Net Loss (%)",
                                         in_col=5, value_col=12)
+    # "Net Losses during current Collection Period" → col L
+    net_losses_current  = _label_value(ws, "Net Losses during current Collection Period",
+                                        in_col=5, value_col=12, exact=False)
 
     # ----- Triggers — find the Delinquency Trigger Event header, then scan
     # below it for Trigger % / Actual % / Result; before it for CNL trigger -----
@@ -298,6 +301,7 @@ def extract_report_tab(ws) -> dict:
         reserve_balance=reserve_balance,
         cum_net_loss_dollar=cum_net_loss_dollar,
         cum_net_loss_pct=cum_net_loss_pct,
+        net_losses_current=net_losses_current,
         cnl_trigger_pct=cnl_trigger_pct,
         cnl_trigger_passed=cnl_trigger_passed,
         deliq_trigger_pct=deliq_trigger_pct,
@@ -745,7 +749,8 @@ def build_heloc_config(file_bytes: bytes) -> dict:
                 "interestAccrued":    _num(_f(dv.get("gross_interest_received")) - _f(wf.get("extraordinary_trust_expenses"))),
                 "interestCollected":  _num(dv.get("gross_interest_received") or 0),
                 "delinquent":         _num(deliq_dollars),
-                "loss":               0,
+                # "Net Losses during current Collection Period" from Report tab
+                "loss":               _num(r.get("net_losses_current") or 0),
             }
         ],
         "triggers": [
