@@ -686,12 +686,15 @@ def build_heloc_config(file_bytes: bytes) -> dict:
     principal_recoveries = (
         _f(dv.get("recoveries_payments")) + _f(dv.get("recoveries_debt_sales"))
     )
+    # Extraordinary Trust Expenses sits as a POSITIVE amount in the waterfall
+    # (a debit from available funds). We invert it here so income.amount uses
+    # the same outflow-negative convention as Ancillary Fees, Draw Amounts, etc.
     income = [
         {"source": "Ancillary Fees",                       "amount": _num(dv.get("ancillary_cash_fees") or 0)},
         {"source": "Draw Amounts Reimbursed to Servicer", "amount": _num(dv.get("draw_amounts_reimbursed") or 0)},
         {"source": "Servicing",                            "amount": 0},
         {"source": "Principal Recoveries",                 "amount": _num(principal_recoveries)},
-        {"source": "Extraordinary Trust Expenses",         "amount": _num(wf.get("extraordinary_trust_expenses") or 0)},
+        {"source": "Extraordinary Trust Expenses",         "amount": _num(-_f(wf.get("extraordinary_trust_expenses")))},
         {"source": "adjustment",                           "amount": _num(dv.get("available_funds_adjustment") or 0)},
     ]
 
