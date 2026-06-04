@@ -453,6 +453,47 @@ def extract_netwac_residual_shortfall(ws) -> float:
 extract_netwac_xs_shortfall = extract_netwac_residual_shortfall
 
 
+def extract_netwac_accrual_days(ws) -> int:
+    """Net_WAC accrual-period day count.
+
+    Preferred source: the labeled "Accrual Period" row in column J of the
+    Net WAC schedule (typically K9 holds the value, e.g. 29 days).
+
+    Fallback: the "Number of days" column (D) on the Class A row of the
+    "ACCRUED & DISTRIBUTED INTEREST" table (typically D22 = 30) — used by
+    finalized reports that omit the Accrual Period schedule.
+    """
+    if ws is None:
+        return 0
+
+    # Primary: J column "Accrual Period" label → K value
+    for r in range(1, min(ws.max_row, 50) + 1):
+        v = ws.cell(row=r, column=10).value  # col J
+        if isinstance(v, str) and v.strip().lower() == "accrual period":
+            val = ws.cell(row=r, column=11).value  # col K
+            try:
+                return int(val)
+            except (TypeError, ValueError):
+                f = _f(val)
+                if f:
+                    return int(f)
+            break
+
+    # Fallback: Class A row's "Number of days" cell (col D)
+    for r in range(15, min(ws.max_row, 30) + 1):
+        a = ws.cell(row=r, column=1).value  # col A
+        if isinstance(a, str) and a.strip().lower().startswith("class a"):
+            val = ws.cell(row=r, column=4).value  # col D
+            try:
+                return int(val)
+            except (TypeError, ValueError):
+                f = _f(val)
+                if f:
+                    return int(f)
+            break
+    return 0
+
+
 def extract_dv01_report_tab(ws) -> dict:
     """Pull cashflow + DPD buckets from the 'dv01_report' sheet."""
     if ws is None:
@@ -513,6 +554,7 @@ def build_heloc_config(file_bytes: bytes) -> dict:
     wf = extract_waterfall_tab(ws_wf)
     dv = extract_dv01_report_tab(ws_dv01)
     residual_shortfall = extract_netwac_residual_shortfall(ws_nwac)
+    accrual_days       = extract_netwac_accrual_days(ws_nwac)
 
     # Dates
     dist_raw  = r.get("dist_date")
@@ -718,6 +760,9 @@ def build_heloc_config(file_bytes: bytes) -> dict:
             }
         ],
         "income": income,
+        "calculations": [
+            {"name": "accrualdays", "value": int(accrual_days)},
+        ],
         "fees":   fees,
         "webappDataTieout": [
             {
